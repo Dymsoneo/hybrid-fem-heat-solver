@@ -75,7 +75,7 @@ void MaterialModel::validateInput() const
 		throw std::runtime_error("Temperature table cannot be empty.");
 	}
 
-	if (this->temperatures.size() != this->temperatures.size() || this->temperatures.size() != this->temperatures.size())
+	if (this->temperatures.size() != this->conductivityValues.size() || this->temperatures.size() != this->specificHeatValues.size())
 	{
 		throw std::runtime_error("Material property tables must have the same size.");
 	}

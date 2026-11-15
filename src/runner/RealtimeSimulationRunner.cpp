@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <sstream>
+#include <fstream>
 
 #include "../io/SerialReader.h"
 #include "../io/SimulationLogger.h"
@@ -76,7 +77,16 @@ void RealtimeSimulationRunner::run(const std::string& portName, int baudRate, co
         std::cout << "Session directory: " << sessionDir.string() << '\n';
 
 
-        
+        std::ofstream picardLog(sessionDir / "picard_diagnostics.csv");
+
+        if (!picardLog.is_open())
+        {
+            throw std::runtime_error("Failed to open Picard diagnostics file.");
+        }
+
+        picardLog << "fem_step,time_s,dt_s,picard_iterations,picard_final_error,picard_converged\n";
+
+        picardLog << std::setprecision(17);
 
         MeasurementSample previousSample = serialReader.readSample();
         experimentLogger.logSample(previousSample);
@@ -154,6 +164,15 @@ void RealtimeSimulationRunner::run(const std::string& portName, int baudRate, co
             logger.logStep(currentTime, furnaceTemperature, currentTemperature[centerNodeId], tMin, tMax);
 
             performanceLogger.logStep(step, currentTime, computeTimeMs, stepResult.stats.iterations, realtimeFactor, deadlineMissed);
+
+            picardLog << step << "," << currentTime << "," << dt << "," << stepResult.stats.iterations << "," 
+                << stepResult.stats.finalError << "," << (stepResult.stats.converged ? 1 : 0) << "\n";
+
+            if (!picardLog)
+            {
+                throw std::runtime_error(
+                    "Failed to write Picard diagnostics.");
+            }
 
             ConsoleReporter::printStep(step, currentTime, furnaceTemperature, currentTemperature[centerNodeId], realtimeFactor, deadlineMissed);
 

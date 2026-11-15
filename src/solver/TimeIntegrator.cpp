@@ -93,6 +93,7 @@ TimeIntegrator::nonlinearStepResult TimeIntegrator::stepNonLinear(const Mesh& me
 
 		if (maxDifference < tolerance)
         {
+            stats.converged = true;
 			return { nextGuess, stats };
         }
 
@@ -163,6 +164,7 @@ TimeIntegrator::nonlinearStepResult TimeIntegrator::stepNonLinearWithHTC(const M
 
         if (maxDifference < tolerance)
         {
+            stats.converged = true;
             return { nextGuess, stats };
         }
 

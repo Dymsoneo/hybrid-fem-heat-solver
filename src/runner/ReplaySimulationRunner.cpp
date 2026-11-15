@@ -5,6 +5,9 @@
 #include <stdexcept>
 #include <utility>
 #include <iostream>
+#include <fstream>
+#include <filesystem>
+#include <iomanip>
 
 #include "../io/MeasurementReader.h"
 #include "../io/SimulationLogger.h"
@@ -26,6 +29,19 @@ void ReplaySimulationRunner::run(const std::string& measurementFile, const std::
 
 	MeasurementReader reader(measurementFile);
 	SimulationLogger logger(outputFile);
+
+    const auto diagnosticsPath = std::filesystem::path(outputFile).parent_path() / "picard_diagnostics.csv";
+
+    std::ofstream picardLog(diagnosticsPath);
+
+    if (!picardLog.is_open())
+    {
+        throw std::runtime_error("Failed to open Picard diagnostics file: " + diagnosticsPath.string());
+    }
+
+    picardLog<< "fem_step,time_s,dt_s,picard_iterations,picard_final_error,picard_converged\n";
+
+    picardLog << std::setprecision(17);
 
 	std::vector<double> currentTemperature = initialTemperature;
 
@@ -85,6 +101,16 @@ void ReplaySimulationRunner::run(const std::string& measurementFile, const std::
 
             currentTemperature = std::move(stepResult.temperature);
             ++summary.femSteps;
+
+            const double femTime = previousSample.timeSeconds + i * dt;
+
+            picardLog << summary.femSteps << "," << femTime << "," << dt << "," << stepResult.stats.iterations << "," 
+                << stepResult.stats.finalError << "," << (stepResult.stats.converged ? 1 : 0) << "\n";
+
+            if (!picardLog)
+            {
+                throw std::runtime_error("Failed to write Picard diagnostics.");
+            }
         }
 
         // Save results only at original measurement timestamps

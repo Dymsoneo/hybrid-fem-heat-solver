@@ -19,6 +19,7 @@ public:
 	{
 		int iterations = 0;
 		double finalError = 0.0;
+		bool converged = false;
 	};
 
 	struct nonlinearStepResult
