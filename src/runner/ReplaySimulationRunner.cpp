@@ -13,6 +13,7 @@
 #include "../io/SimulationLogger.h"
 #include "../solver/TimeIntegrator.h"
 #include "../io/ConsoleReporter.h"
+#include "../fem/ElementMatrices.h"
 
 void ReplaySimulationRunner::run(const std::string& measurementFile, const std::string& outputFile, const Mesh& mesh, const UniversalElement& ue, const MaterialModel& material, const BoundaryConditionManager& boundaryConditions, 
 	const SimulationConfig& config, const std::vector<double>& initialTemperature, int centerNodeId, double maxTimeStep, ReplaySummary& summary)
@@ -42,6 +43,24 @@ void ReplaySimulationRunner::run(const std::string& measurementFile, const std::
     picardLog<< "fem_step,time_s,dt_s,picard_iterations,picard_final_error,picard_converged\n";
 
     picardLog << std::setprecision(17);
+
+    const auto energyPath = std::filesystem::path(outputFile).parent_path() / "energy_diagnostics.csv";
+
+    std::ofstream energyLog(energyPath);
+
+    if (!energyLog.is_open())
+    {
+        throw std::runtime_error("Failed to open energy diagnostics file.");
+    }
+
+    energyLog << "fem_step,time_s,dt_s," << "internal_energy_change_j," << "boundary_energy_j," << "energy_residual_j," << "cumulative_internal_energy_j,"
+        << "cumulative_boundary_energy_j," << "cumulative_residual_j," << "cumulative_relative_error_pct\n";
+
+    energyLog << std::setprecision(17);
+
+    double cumulativeInternalEnergy = 0.0;
+    double cumulativeBoundaryEnergy = 0.0;
+    double cumulativeAbsoluteBoundaryEnergy = 0.0;
 
 	std::vector<double> currentTemperature = initialTemperature;
 
@@ -99,10 +118,44 @@ void ReplaySimulationRunner::run(const std::string& measurementFile, const std::
             auto stepResult = TimeIntegrator::stepNonLinearWithHTC(mesh, ue, material, currentTemperature, dt, 
                 boundaryConditions, furnaceTemperature, config.maxPicardIterations, config.picardTolerance);
 
+            double internalEnergyChange = 0.0;
+            double boundaryHeatFlow = 0.0;
+
+            for (const Element& element : mesh.elements)
+            {
+                internalEnergyChange += ElementMatrices::computeInternalEnergyChange(element, mesh, ue, material, 
+                    currentTemperature, stepResult.temperature);
+
+                boundaryHeatFlow += ElementMatrices::computeBoundaryHeatFlow(element, mesh, ue, boundaryConditions,
+                    stepResult.temperature, furnaceTemperature);
+            }
+
+            const double boundaryEnergy = boundaryHeatFlow * dt;
+
+            const double energyResidual = boundaryEnergy - internalEnergyChange;
+
+            cumulativeInternalEnergy += internalEnergyChange;
+            cumulativeBoundaryEnergy += boundaryEnergy;
+
+            cumulativeAbsoluteBoundaryEnergy += std::abs(boundaryEnergy);
+
+            const double cumulativeResidual = cumulativeBoundaryEnergy - cumulativeInternalEnergy;
+
+            const double cumulativeRelativeError = cumulativeAbsoluteBoundaryEnergy > 1e-12 ? 100.0 * 
+                std::abs(cumulativeResidual) / cumulativeAbsoluteBoundaryEnergy : 0.0;
+
             currentTemperature = std::move(stepResult.temperature);
             ++summary.femSteps;
 
             const double femTime = previousSample.timeSeconds + i * dt;
+
+            energyLog << summary.femSteps << "," << femTime << "," << dt << "," << internalEnergyChange << "," << boundaryEnergy << "," << energyResidual 
+                << "," << cumulativeInternalEnergy << "," << cumulativeBoundaryEnergy << "," << cumulativeResidual << "," << cumulativeRelativeError << "\n";
+
+            if (!energyLog)
+            {
+                throw std::runtime_error("Failed to write energy diagnostics.");
+            }
 
             picardLog << summary.femSteps << "," << femTime << "," << dt << "," << stepResult.stats.iterations << "," 
                 << stepResult.stats.finalError << "," << (stepResult.stats.converged ? 1 : 0) << "\n";

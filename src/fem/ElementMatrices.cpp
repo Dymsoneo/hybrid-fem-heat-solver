@@ -467,3 +467,70 @@ Element::Vector4 ElementMatrices::computePWithHTCModels(const Element& element, 
 
     return P;
 }
+
+double ElementMatrices::computeInternalEnergyChange(const Element& element, const Mesh& mesh, const UniversalElement& ue, const MaterialModel& material, const std::vector<double>& oldTemperatures, const std::vector<double>& newTemperatures)
+{
+    double energyChange = 0.0;
+
+    for (int p = 0; p < UniversalElement::integrationPoints2D; ++p)
+    {
+        Jacobian jac(element, mesh, ue, p);
+
+        const double r_gp = computeRadiusAtGaussPoint(element, mesh, ue, p);
+
+        const double oldT = computeTemperatureAtGaussPoint(element, ue, oldTemperatures, p);
+
+        const double newT = computeTemperatureAtGaussPoint(element, ue, newTemperatures, p);
+
+        const double specificEnergyChange = material.integrateSpecificHeat(oldT, newT);
+
+        const double weight = ue.gaussPoints2D[p].weight;
+
+        const double integrationFactor = 2.0 * PI * r_gp * jac.detJ * weight;
+
+        energyChange += material.getDensity() * specificEnergyChange * integrationFactor;
+    }
+
+    return energyChange;
+}
+
+double ElementMatrices::computeBoundaryHeatFlow(const Element& element, const Mesh& mesh, const UniversalElement& ue, const BoundaryConditionManager& boundaryConditions, const std::vector<double>& nodalTemperatures, double ambientTemperature)
+{
+    double heatFlow = 0.0;
+
+    for (int edge = 0; edge < UniversalElement::edgesCount; ++edge)
+    {
+        if (!isBoundaryEdge(element, mesh, edge))
+        {
+            continue;
+        }
+
+        const BoundarySide side = getBoundarySideFromEdge(edge);
+
+        if (!boundaryConditions.hasHTCModel(side))
+        {
+            continue;
+        }
+
+        const HTCModel& htcModel = boundaryConditions.getHTCModel(side);
+
+        const double detJ1D = computeEdgeDetJ(element, mesh, edge);
+
+        for (int p = 0; p < UniversalElement::integrationPoints1D; ++p)
+        {
+            const double surfaceTemperature = computeTemperatureAtEdgeGaussPoint(element, ue, nodalTemperatures, edge, p);
+
+            const double h = htcModel.getHTC(surfaceTemperature);
+
+            const double r_gp = computeRadiusAtEdgeGaussPoint(element, mesh, ue, edge, p);
+
+            const double weight = ue.gaussPoints1D[p].weight;
+
+            const double integrationFactor = 2.0 * PI * r_gp * detJ1D * weight;
+
+            heatFlow += h * (ambientTemperature - surfaceTemperature) * integrationFactor;
+        }
+    }
+
+    return heatFlow;
+}

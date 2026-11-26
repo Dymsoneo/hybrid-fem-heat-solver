@@ -42,6 +42,12 @@ public:
 	// Computes convection load vector. Integration only on boundary edges. HTC coefficient is interpolated based on nodal temperatures and HTC models defined in BoundaryConditionManager
 	static Element::Vector4 computePWithHTCModels(const Element& element, const Mesh& mesh, const UniversalElement& ue, const BoundaryConditionManager& boundaryConditions, const std::vector<double>& nodalTemperatures, double ambientTemperature);
 
+    // Computes internal energy change of an element [J]
+    static double computeInternalEnergyChange(const Element& element, const Mesh& mesh, const UniversalElement& ue, const MaterialModel& material, const std::vector<double>& oldTemperatures, const std::vector<double>& newTemperatures);
+
+    // Computes net boundary heat flow into an element [W]
+    static double computeBoundaryHeatFlow(const Element& element, const Mesh& mesh, const UniversalElement& ue, const BoundaryConditionManager& boundaryConditions, const std::vector<double>& nodalTemperatures, double ambientTemperature);
+
 private:
     
     // Computes radial coordinate r at the current Gauss point (r = sum(N_i * r_i)). This is required by the axisymmetric formulation

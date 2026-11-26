@@ -28,4 +28,7 @@ public:
 
 	double getConductivity(double temperature) const;
 	double getSpecificHeat(double temperature) const;
+
+	// Integrates specific heat between two temperatures [J/kg]
+	double integrateSpecificHeat(double temperatureFrom, double temperatureTo) const;
 };

@@ -3,6 +3,8 @@
 #include<stdexcept>
 #include<fstream>
 #include <sstream>
+#include <cmath>
+#include <utility>
 
 
 
@@ -31,6 +33,44 @@ double MaterialModel::getConductivity(double temperature) const
 double MaterialModel::getSpecificHeat(double temperature) const
 {
 	return interpolate(temperature, this->specificHeatValues);
+}
+
+double MaterialModel::integrateSpecificHeat(double temperatureFrom, double temperatureTo) const
+{
+	if (!std::isfinite(temperatureFrom) || !std::isfinite(temperatureTo))
+	{
+		throw std::runtime_error("Invalid temperature for specific heat integration.");
+	}
+
+	if (temperatureFrom == temperatureTo)
+	{
+		return 0.0;
+	}
+
+	double sign = 1.0;
+
+	if (temperatureFrom > temperatureTo)
+	{
+		std::swap(temperatureFrom, temperatureTo);
+		sign = -1.0;
+	}
+
+	double integral = 0.0;
+	double left = temperatureFrom;
+
+	for (double breakpoint : temperatures)
+	{
+		if (breakpoint > left && breakpoint < temperatureTo)
+		{
+			integral += 0.5 * (getSpecificHeat(left) + getSpecificHeat(breakpoint)) * (breakpoint - left);
+
+			left = breakpoint;
+		}
+	}
+
+	integral += 0.5 * (getSpecificHeat(left) + getSpecificHeat(temperatureTo)) * (temperatureTo - left);
+
+	return sign * integral;
 }
 
 
