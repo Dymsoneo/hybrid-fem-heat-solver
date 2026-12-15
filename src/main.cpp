@@ -19,7 +19,7 @@ int main(int argc, char* argv[])
         
 
         // Configuration file path
-        std::string configPath = "config/accurate.cfg";
+        std::string configPath = "config/realtime.cfg";
 
         if (argc == 3 && std::string(argv[1]) == "--config")
         {
