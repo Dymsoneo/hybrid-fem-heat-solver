@@ -1,0 +1,37 @@
+mode=realtime
+status=failed
+start_time=2026-12-18 13:19:15
+config_file=config/realtime.cfg
+
+[mesh]
+radial_elements=5
+axial_elements=20
+
+[geometry]
+radius_m=0.015
+height_m=0.06
+
+[material]
+density_kg_m3=1760
+material_file=data/materials/pure_magnesium.csv
+
+[boundary_conditions]
+bc_right=constant
+htc_right_value=30
+bc_top=insulated
+bc_bottom=insulated
+
+[solver]
+initial_temperature_c=26
+picard_tolerance=0.001
+max_picard_iterations=20
+
+[realtime]
+port=COM7
+baud_rate=9600
+max_steps=7200
+measurement_time_source=arduino_millis
+
+end_time=2026-12-18 13:59:50
+completed_steps=4861
+simulation_time_s=2430.5

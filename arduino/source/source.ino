@@ -35,7 +35,10 @@ void loop()
     unsigned long timestamp = millis();
     double temperature = thermocouple.readCelsius();
 
-    
+    Serial.print(sampleId);
+    Serial.print(',');
+    Serial.print(timestamp);
+    Serial.print(',');
     Serial.println(temperature, 2);
 
     sampleId++;
