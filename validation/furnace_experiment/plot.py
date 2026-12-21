@@ -14,11 +14,13 @@ PROCESSED.mkdir(exist_ok=True)
 PLOTS.mkdir(exist_ok=True)
 
 # Experiment parameters
-EXPERIMENT_DURATION = 2410.0
+EXPERIMENT_DURATION = 2400.0
 
-SIMULATION_FILE = RAW / "session_008" / "simulation.csv"
-SIMULATION_NAME = "realtime_baseline"
+SIMULATION_NAME = "E12_az31_hvar_25_7"
 
+SIMULATION_FILE = (
+    BASE / "simulations" / SIMULATION_NAME / "simulation.csv"
+)
 # Load raw data
 acquisition = pd.read_csv(
     RAW / "session_008" / "acquisition.csv"

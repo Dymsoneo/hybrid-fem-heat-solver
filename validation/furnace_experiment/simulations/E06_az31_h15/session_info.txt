@@ -1,0 +1,37 @@
+mode=accurate
+status=completed
+start_time=2026-12-21 15:08:51
+config_file=config/E06_az31_h15.cfg
+
+[mesh]
+radial_elements=5
+axial_elements=20
+
+[geometry]
+radius_m=0.015
+height_m=0.06
+
+[material]
+density_kg_m3=1760
+material_file=data/materials/AX30_approx.csv
+
+[boundary_conditions]
+bc_right=constant
+htc_right_value=15
+bc_top=insulated
+bc_bottom=insulated
+
+[solver]
+initial_temperature_c=26
+picard_tolerance=0.001
+max_picard_iterations=20
+
+[accurate]
+measurement_file=measurements/furnace_experiment.csv
+max_internal_time_step_s=0.5
+furnace_interpolation=linear
+
+end_time=2026-12-21 15:09:09
+completed_steps=4820
+simulation_time_s=2410
+fem_steps=4970
